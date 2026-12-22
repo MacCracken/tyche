@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-21
+
+### Changed
+
+- **Toolchain: cyrius `6.7.18` → `6.7.24`**, the last 6.7.x release. `lib/` is the full 6.7.24 snapshot and `cyrius.lock` is regenerated. No source
+  change: `dist/tyche.cyr` differs only in its version line, and the suite and the fuzz harness give the same results
+  on x86_64 and aarch64.
+
 ## [1.2.2] - 2026-11-04
 
 The P(-1) hardening, optimization and repair sweep, recorded in

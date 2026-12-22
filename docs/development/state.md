@@ -5,6 +5,9 @@
 
 ## Version
 
+**1.2.3** (2026-12-21) — toolchain bump to cyrius 6.7.24. `src/` is unchanged and
+the stream is bit-identical to 1.2.2 on x86_64 and aarch64.
+
 **1.2.2** (2026-11-04) — the P(-1) hardening sweep, recorded in
 [`../audit/2026-11-04-audit.md`](../audit/2026-11-04-audit.md). A 0 written into
 `_rng_state` now steps as state 1, where it used to freeze the stream and hang
@@ -48,13 +51,13 @@ comes); bit-exact determinism across targets; **statistical, NOT cryptographic**
 
 ## Toolchain
 
-- **Cyrius pin**: `6.7.18` (in `cyrius.cyml [package].cyrius`)
+- **Cyrius pin**: `6.7.24` (in `cyrius.cyml [package].cyrius`)
 
-**Pin bumped `6.7.9` → `6.7.18` 2026-11-04 (1.2.1)**, after `6.6.20` → `6.7.9`
-earlier that day (1.2.0) and `6.6.6` → `6.6.20` on 2026-11-03 (1.1.1). `lib/`
-byte-matches the 6.7.18 snapshot (113 files) and
-`cyrius.lock` covers all of them (`cyrius deps --verify`: 113 verified, 0
-failed). A pin bump here takes these steps:
+**Pin bumped `6.7.18` → `6.7.24` 2026-12-21** (1.2.3), after `6.7.9` →
+`6.7.18` (1.2.1) and `6.6.20` → `6.7.9` (1.2.0) on 2026-11-04 and `6.6.6` →
+`6.6.20` on 2026-11-03 (1.1.1). `lib/` byte-matches the 6.7.24 snapshot (124
+files) and `cyrius.lock` covers all of them (`cyrius deps --verify`: 124
+verified, 0 failed). A pin bump here takes these steps:
 
 1. `cyrius lib sync --full`, before any other cyrius command at the new pin.
    Since 6.6.20 it also rewrites `cyrius.lock`. From 6.7.12, `cyrius deps`,
