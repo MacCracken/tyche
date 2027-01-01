@@ -17,8 +17,8 @@ runs both architectures; a change that passes only on x86_64 is not done.
 ## Layout
 
 - `src/rng.cyr` — the library: `rng_seed` / `rng_u64` / `rng_uniform` /
-  `rng_normal`, the `_rng_state` stream state, and the internal `_rng_ln`. This
-  is the only file bundled into `dist/tyche.cyr`.
+  `rng_normal`, the `_rng_state` stream state, the `rng_stream_*` functions on a
+  state of the caller's own, and the internal `_rng_ln`. This is the only file bundled into `dist/tyche.cyr`.
 - `src/main.cyr` — smoke demo (`[build].entry`); not part of the bundle.
 - `src/test.cyr` — the `[build].test` entry, a no-op; the suite is below.
 - `tests/tyche.tcyr` — known-answer vectors plus statistical checks.

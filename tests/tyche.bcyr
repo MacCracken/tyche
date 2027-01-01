@@ -50,6 +50,36 @@ fn main(): i64 {
     bench_batch_stop(b5, 1000000);
     bench_report(b5);
 
+    # The same on a stream of the caller's own.
+    var own: i64[1];
+    var c1 = bench_new("rng_stream_seed");
+    bench_batch_start(c1);
+    i = 0;
+    while (i < 1000000) { rng_stream_seed(&own, 42, i); i = i + 1; }
+    bench_batch_stop(c1, 1000000);
+    bench_report(c1);
+
+    var c2 = bench_new("rng_stream_u64");
+    bench_batch_start(c2);
+    i = 0;
+    while (i < 1000000) { rng_stream_u64(&own); i = i + 1; }
+    bench_batch_stop(c2, 1000000);
+    bench_report(c2);
+
+    var c3 = bench_new("rng_stream_uniform");
+    bench_batch_start(c3);
+    i = 0;
+    while (i < 1000000) { rng_stream_uniform(&own); i = i + 1; }
+    bench_batch_stop(c3, 1000000);
+    bench_report(c3);
+
+    var c4 = bench_new("rng_stream_normal");
+    bench_batch_start(c4);
+    i = 0;
+    while (i < 1000000) { rng_stream_normal(&own); i = i + 1; }
+    bench_batch_stop(c4, 1000000);
+    bench_report(c4);
+
     return 0;
 }
 

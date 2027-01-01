@@ -25,6 +25,8 @@ work rides on compiler builtins (IEEE-754 bit patterns in `i64`).
 | `rng_u64()` | `i64` | Next raw 64-bit value from the xorshift64 stream. |
 | `rng_uniform()` | f64 in [0,1) | Top 53 bits × 2^-53. |
 | `rng_normal()` | f64 ~ N(0,1) | Standard normal via the Marsaglia polar method, with tyche's own portable `ln`. |
+| `rng_stream_seed(st, seed, stream)` | — | Begin a stream of your own in the eight bytes at `st`. |
+| `rng_stream_u64(st)`, `rng_stream_uniform(st)`, `rng_stream_normal(st)` | as above | The same generator on that state. |
 
 **The same seed gives the same bits on every target.** Every f64 operation in
 the stream is a single correctly rounded IEEE-754 op; tyche avoids the
@@ -32,16 +34,17 @@ transcendental builtins (`f64_ln` and friends), whose results differ between
 x86_64 and aarch64. CI runs the exact-bit test vectors on both. The frozen
 contract is [`docs/api.md`](docs/api.md).
 
-The stream is a single process-global state. The single-threaded sovereign
-execution model relies on this; the coming multi-threading / SMP arc will
-introduce per-stream handles so reproducibility survives across threads.
+The first four share one process-global stream. Whoever needs numbers that nobody
+else's draws can change, such as a simulation that is replayed or a thread beside
+others, takes a stream of their own (since 1.2.4): eight bytes that are the whole
+state, and can be saved.
 
 ## Use as a dependency
 
 ```toml
 [deps.tyche]
 git = "https://github.com/MacCracken/tyche"
-tag = "1.2.3"
+tag = "1.2.4"
 modules = ["dist/tyche.cyr"]
 ```
 

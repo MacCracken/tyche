@@ -3,12 +3,15 @@
 # For each seed: the finalized state is never 0 (xorshift's fixed point); no u64
 # output is 0; uniforms lie in [0,1); normals are finite with |x| <= 12.01 (the
 # polar method's exact bound, sqrt(-2 ln s) at the smallest s = 2^-104); and
-# re-seeding replays the stream. A zeroed _rng_state must not stick at 0, and
+# re-seeding replays the stream. A stream of the caller's own draws what the
+# global one does from the same state, never begins at 0, and not where its
+# neighbour does. A zeroed _rng_state must not stick at 0, and
 # rng_normal must return from it. _rng_ln is checked for monotonicity between
 # adjacent doubles, and for agreement with -k ln 2 at 2^-k (within 1 ulp).
 include "src/rng.cyr"
 
 var _fz_fail = 0;
+var _fz_own = 0;                                       # two states, for streams
 
 fn _fz_check(ok, what): i64 {
     if (ok == 0) {
@@ -42,6 +45,23 @@ fn fuzz_main(seed): i64 {
     }
     rng_seed(seed);
     _fz_check(rng_u64() == first, "FAIL: re-seed does not replay the stream");
+
+    # Streams of this seed, numbered by the seed's own first draw and the next number.
+    rng_stream_seed(_fz_own, seed, first);
+    rng_stream_seed(_fz_own + 8, seed, first + 1);
+    _fz_check(load64(_fz_own) != 0, "FAIL: stream begins at state 0");
+    _fz_check(load64(_fz_own) != load64(_fz_own + 8), "FAIL: neighbouring streams begin at one state");
+    _rng_state = load64(_fz_own);
+    var beside = load64(_fz_own + 8);
+    i = 0;
+    while (i < 3) {
+        _fz_check(rng_stream_normal(_fz_own) == rng_normal(), "FAIL: stream and global normal differ");
+        _fz_check(rng_stream_uniform(_fz_own) == rng_uniform(), "FAIL: stream and global uniform differ");
+        _fz_check(rng_stream_u64(_fz_own) == rng_u64(), "FAIL: stream and global u64 differ");
+        i = i + 1;
+    }
+    _fz_check(load64(_fz_own) == _rng_state, "FAIL: stream and global state differ");
+    _fz_check(load64(_fz_own + 8) == beside, "FAIL: a stream moved its neighbour");
     return 0;
 }
 
@@ -49,6 +69,7 @@ fn fuzz_main(seed): i64 {
 # exits 1 on any violation.
 fn main(): i64 {
     alloc_init();
+    _fz_own = alloc(16);
     # 100k seeds from a splitmix-style walk (covers negative and huge i64), plus
     # the edges: 0, +-1, i64 min and max, and the one seed that finalizes to 0.
     var s = 0x9E3779B97F4A7C15;
@@ -99,7 +120,7 @@ fn main(): i64 {
         println("fuzz: FAILED");
         return 1;
     }
-    println("fuzz: ok (100006 seeds, zero state, 20000 ln pairs, 104 powers of two)");
+    println("fuzz: ok (100006 seeds and streams, zero state, 20000 ln pairs, 104 powers of two)");
     return 0;
 }
 

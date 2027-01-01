@@ -1,0 +1,43 @@
+# Repro for 2027-01-01-joshua-needs-a-stream-of-its-own.md (joshua's port).
+#
+# A simulation draws three numbers from the seed 7. Then it does the same again, and something else in the program,
+# another simulation or another library, draws one number in between. The simulation's numbers should be the same.
+#
+# From the tyche root, against the release's bundle:
+#
+#   cyrius build docs/development/issues/repros/2027-01-01-joshua-needs-a-stream-of-its-own.cyr build/own-stream
+#   ./build/own-stream; echo "exit=$?"
+#
+# It exits 0 since 1.2.4, in which begin() and draw() use a stream of the simulation's own. Through 1.2.3 there was one
+# stream for all: they called rng_seed(seed) and rng_u64(), and it exited 1.
+include "dist/tyche.cyr"
+
+var own: i64[1];                                           # the simulation's stream
+
+# Begins the numbers of the simulation.
+fn begin(seed): i64 { return rng_stream_seed(&own, seed, 0); }
+# Its next number.
+fn draw(): i64 { return rng_stream_u64(&own); }
+
+# Compares the two runs.
+fn main(): i64 {
+    alloc_init();
+    var alone: i64[3];
+    begin(7);
+    for (var i = 0; i < 3; i += 1) { alone[i] = draw(); }
+    begin(7);
+    var same = 0;
+    for (var i = 0; i < 3; i += 1) {
+        var x = draw();
+        fmt_hex0x(x);
+        sys_write(1, " for ", 5);
+        fmt_hex0x(alone[i]);
+        println("");
+        same = same + (x == alone[i]);
+        if (i == 0) { rng_u64(); }                         # somebody else
+    }
+    return same != 3;
+}
+
+var r = main();
+sys_exit_group(r);

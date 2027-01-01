@@ -20,3 +20,4 @@ Decisions about tyche — what we chose, the context, and the consequences we ac
 ## Index
 
 - [0001 — rng_normal uses its own portable ln](0001-rng-normal-uses-its-own-portable-ln.md) — Accepted, 2026-09-25 (1.1.0)
+- [0002 — Streams of the caller's own](0002-streams-of-the-callers-own.md) — Accepted, 2027-01-01 (1.2.4)

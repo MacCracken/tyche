@@ -3,7 +3,7 @@
 > **Frozen at v1.0.0 (2026-07-05).** A clean freeze — no behavior change from
 > 0.1.1; this documents what four shipping consumers (attn11, tarka, rosnet's
 > `t_randn`, anukūlana via rosnet) have exercised unchanged since extraction.
-> Additions land as 1.x minors. `_`-prefixed symbols are internal (one
+> Additions land in 1.x releases. `_`-prefixed symbols are internal (one
 > documented exception below).
 
 **⚠ STATISTICAL, NOT CRYPTOGRAPHIC** — xorshift64 is trivially predictable.
@@ -19,12 +19,39 @@ sampling: ML init, dropout, Monte Carlo, rollout draws.
 | `rng_uniform()` | f64 in [0,1): the top 53 bits of `rng_u64()` times 2^-53 (exact) |
 | `rng_normal()` | standard normal f64 (Marsaglia polar; no sin/cos). Defined bit for bit as `v1 · sqrt((−2 · ln s) / s)` in IEEE-754 binary64, with `ln` computed by tyche's own `_rng_ln` from basic operations — the correctly rounded value on all but one of 10,000,000 draws checked (a hard case 2^-74 from a rounding midpoint) |
 
+### Streams of the caller's own (since 1.2.4)
+
+| fn | contract |
+|----|----------|
+| `rng_stream_seed(st, seed, stream)` | begin stream number `stream` of `seed`, each any i64. For one seed no two streams begin at the same state (but for the one in 2^64 that would begin at 0 and is bumped to 1), and neighbouring numbers are unrelated. Stream 0 is **not** the global stream of the same seed |
+| `rng_stream_u64(st)` | `rng_u64` on the state at `st` |
+| `rng_stream_uniform(st)` | `rng_uniform` on the state at `st` |
+| `rng_stream_normal(st)` | `rng_normal` on the state at `st` |
+
+`st` is the address of eight bytes that the caller owns, such as a field of a
+struct or `&own` for `var own: i64[1]`:
+
+```cyrius
+var own: i64[1];
+rng_stream_seed(&own, 42, 0);
+var x = rng_stream_u64(&own);      # nobody else's draws or seeding change this
+```
+
+They are the whole state of the stream: who saves the one i64 goes on later with
+the draws that would have come. Any i64 may be written there, and 0 steps as state
+1, as below. From the same state these functions give the same bits as the four
+above, so *Stream stability* holds for them as well. Where a stream begins is part
+of the contract, too: [ADR 0002](adr/0002-streams-of-the-callers-own.md).
+
+They read and write nothing but those eight bytes. So streams don't move each
+other or the global one, and threads that each draw from their own get the same
+numbers in every run. Two threads must not draw from one stream at once.
+
 ## Contract notes (frozen semantics)
 
-- **One process-global stream** (`_rng_state`) — the single-threaded sovereign
-  execution model relies on this. Per-stream handles are the flagged unwind
-  point for the SMP arc; they will land as an *additive* handle API, never a
-  change to these four.
+- **One process-global stream** (`_rng_state`) behind the first four functions.
+  Everybody in the process who calls them shares it. Who needs draws that nobody
+  else can move, or draws from several threads, takes a stream of their own.
 - **State capture exception**: checkpointing consumers read/write `_rng_state`
   directly (attn11's proven save/restore path). That one internal is
   load-bearing and freezes WITH the surface: it stays a single i64 cell, and it

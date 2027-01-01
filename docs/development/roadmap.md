@@ -16,7 +16,7 @@ session.
 
 ## Rules for every 1.x release
 
-- **The four functions and `_rng_state` are frozen** ([`docs/api.md`](../api.md)).
+- **The public functions and `_rng_state` are frozen** ([`docs/api.md`](../api.md)).
   A 1.x release only adds.
 - **The stream is frozen.** The same seed gives the same bits on every target, in
   every release. Use only the basic f64 operations named in
@@ -127,7 +127,7 @@ would be a new function, not a change.
 
 ### `rng_seed` is also defined by garjan
 
-**Today.** tyche cannot be linked beside dhvani. dhvani brings in garjan 2.8.0,
+**Today.** tyche cannot be linked beside dhvani. dhvani brings in garjan 2.9.0,
 which defines `rng_seed(self, seed)`; tyche defines `rng_seed(s)`. A scratch build
 of jalwa 1.5.2 with tyche and amuzesh added (2026-12-22) stops with:
 
@@ -141,38 +141,12 @@ fit calls `rng_seed(seed)`, and rosnet's `t_randn`. jalwa meets it first, becaus
 it wants amuzesh's clustering for its album palette. An amuzesh bundle that never
 calls tyche would be enough for jalwa, but the clash would remain.
 
-**Waits for** garjan to rename its function. tyche's name is frozen and eight
-repos build on it. garjan calls its own in two places (`rng_new` in
-`src/rng.cyr`, and `src/modal.cyr`) and in one test; dhvani does not call it. The
-rename still changes a public garjan name, so it is garjan's maintainer's
-decision. jalwa or amuzesh would ask.
+**Waits for** dhvani to take garjan 2.9.3, in which the function is called
+`rng_reseed` (2027-01-01). dhvani doesn't call it itself. kiran calls it once, and
+changes that line when it moves its garjan.
 
 **Done when.** A program that declares dhvani and tyche builds with no duplicate
 error, and both suites pass unchanged.
-
-### Per-stream handles
-
-**Today.** There is one process-wide stream, so results cannot stay reproducible
-once several threads draw. `src/rng.cyr` and `docs/api.md` flag handles as the
-way out.
-
-**Waits for** a consumer that draws random numbers from more than one thread (the
-SMP arc). On 2026-12-22 no consumer's source did.
-
-**Approach.** An eight-byte state that the caller owns, and four functions that
-take it. Additive: the four frozen functions stay as they are. Seed each stream
-from a hash of (seed, stream number) through the splitmix64 finalizer `rng_seed`
-already uses. Numbering streams 1, 2, 3 without hashing is a known mistake.
-
-A counter-based generator (Philox, Squares) would let any worker compute any draw
-directly ([overview](https://en.wikipedia.org/wiki/Counter-based_random_number_generator)).
-It is a second generator to test and document, so take it only if a consumer needs
-random access into a stream.
-
-**First step when asked.** An ADR, then the four functions in `src/rng.cyr`.
-
-**Done when.** Results do not depend on the number of threads or their order, and
-the global functions give today's stream bit for bit.
 
 ## Looked at and not worth it
 
@@ -193,8 +167,8 @@ the global functions give today's stream bit for bit.
 ## Out of scope
 
 - **Cryptographic randomness** — sigil's domain; tyche is statistical only.
-- **A shared stream across threads** — the answer is per-stream handles, not
-  locking the global stream.
+- **A shared stream across threads** — the answer is a stream for each
+  (`rng_stream_seed`), not locking the global one.
 
 ## Small corrections to make
 

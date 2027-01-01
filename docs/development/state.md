@@ -5,6 +5,13 @@
 
 ## Version
 
+**1.2.4** (2027-01-01) — streams of the caller's own, which joshua asked for:
+`rng_stream_seed`, `rng_stream_u64`, `rng_stream_uniform` and
+`rng_stream_normal` on eight bytes that the caller owns
+([ADR 0002](../adr/0002-streams-of-the-callers-own.md)). The code of the four
+global functions is unchanged and their stream is bit-identical to 1.2.3 on
+x86_64 and aarch64.
+
 **1.2.3** (2026-12-21) — toolchain bump to cyrius 6.7.24. `src/` is unchanged and
 the stream is bit-identical to 1.2.2 on x86_64 and aarch64.
 
@@ -45,8 +52,7 @@ behavior change from 0.1.1: what four shipping consumers (attn11, tarka, rosnet
 multi-consumer soak was the readiness evidence. Frozen 1.x surface in
 [`docs/api.md`](../api.md): `rng_seed` / `rng_u64` / `rng_uniform` / `rng_normal`,
 plus the documented `_rng_state` checkpoint-capture exception. One process-global
-stream (per-stream handles are the flagged SMP-arc unwind point, additive when it
-comes); bit-exact determinism across targets; **statistical, NOT cryptographic**
+stream (streams of the caller's own came in 1.2.4); bit-exact determinism across targets; **statistical, NOT cryptographic**
 (crypto → sigil). Prior: **0.1.1** — scaffolded 2026-06-11 via `cyrius init`.
 
 ## Toolchain
@@ -80,7 +86,8 @@ verified, 0 failed). A pin bump here takes these steps:
   finalized), `rng_u64` (xorshift64, 13/7/17), `rng_uniform` (top 53 bits ×
   2^-53), `rng_normal` (Marsaglia polar, N(0,1)), and the internal `_rng_ln`
   (double-double; correctly rounded but for rare hard cases, about 1 in 10^7
-  draws). Uses only compiler builtins — no stdlib
+  draws). The `rng_stream_*` functions are the same generator on a state of the
+  caller's. Uses only compiler builtins — no stdlib
   module — and among the f64 builtins only the correctly rounded basics.
 - `src/main.cyr` — smoke demo (`[build].entry`); excluded from `dist/tyche.cyr`.
 - `src/test.cyr` — `[build].test` entry (no-op gate; real tests in `tests/`).
@@ -93,18 +100,23 @@ verified, 0 failed). A pin bump here takes these steps:
 
 ## Tests
 
-- `tests/tyche.tcyr` — **55 passed, 0 failed**, on x86_64 and on aarch64
-  (qemu, in CI). 45 exact-bit assertions (unseeded stream, seed finalizer at
+- `tests/tyche.tcyr` — **91 passed, 0 failed**, on x86_64 and on aarch64
+  (qemu, in CI), and at 1.2.4 on Windows under wine. Exact-bit assertions (unseeded stream, seed finalizer at
   edge seeds including the one that finalizes to 0, u64 / uniform / normal /
   `_rng_ln` vectors, the seed-1481 guard against `f64_ln` returning, the
-  `_rng_state` checkpoint, a zeroed `_rng_state`) and 10 property/statistical.
-- `tests/tyche.fcyr` — properties over 100,006 seeds, a zeroed state, `_rng_ln`
+  `_rng_state` checkpoint, a zeroed `_rng_state`, and where streams begin and what
+  they draw), and property/statistical ones: streams give the global functions'
+  bits, don't move each other or the global one, and neighbouring ones are
+  uncorrelated.
+- `tests/tyche.fcyr` — properties over 100,006 seeds and two streams of each, a
+  zeroed state, `_rng_ln`
   monotonicity and powers of two; x86_64 and aarch64.
 - `tests/tyche.bcyr` — every entry point; numbers in
   [`../benchmarks.md`](../benchmarks.md) and `bench-history.csv`.
 - Mutation-checked at 1.2.2: dropping either zero guard, or changing
   `rng_normal`'s scale or shift, fails the suite. Without the `rng_u64` guard
-  it fails in under a second instead of hanging.
+  it fails in under a second instead of hanging. At 1.2.4 nine faults in the
+  stream functions, one at a time, each fail the suite.
 
 ## CI gates
 
@@ -139,7 +151,8 @@ stdlib leaves the old `dist/tyche.deps` listed, so dropping the sidecar in
 1.1.1 changes nothing for them (checked in their manifests; their suites were
 not re-run). At 1.1.0, all seven suites that call tyche gave the same result
 as with 1.0.1, under their pinned cyrius 6.6.2. agnosai's one failing assertion
-(`sandbox_spawn.tcyr`, unrelated) failed identically with both.
+(`sandbox_spawn.tcyr`, unrelated) failed identically with both. joshua is next:
+it takes the random numbers of its simulations from 1.2.4's streams.
 
 ## Known trade-offs
 

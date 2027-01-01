@@ -4,6 +4,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.4] - 2027-01-01
+
+### Added
+
+- **Streams of the caller's own**: `rng_stream_seed(st, seed, stream)`,
+  `rng_stream_u64(st)`, `rng_stream_uniform(st)` and `rng_stream_normal(st)`, on
+  eight bytes at `st` that the caller owns and that are the whole state
+  ([ADR 0002](docs/adr/0002-streams-of-the-callers-own.md)). Nobody else's draws
+  or seeding change a stream's numbers, and threads that each have their own get
+  the same numbers in every run. From the same state they give the bits of the
+  global functions. joshua asked for them, to replay simulations that run side by
+  side ([issue](docs/development/issues/archived/2027-01-01-joshua-needs-a-stream-of-its-own.md)).
+
+  The four global functions and `_rng_state` are unchanged, and so are their bits:
+  1,800,000 draws from 2,000 seeds are 1.2.3's on x86_64 and aarch64.
+- 36 assertions, and streams in the fuzz harness, the benchmarks and
+  `scripts/kat_reference.py`.
+
+### Changed
+
+- The roadmap no longer has per-stream handles, and says that garjan 2.9.3 gives
+  up the name `rng_seed`.
+
 ## [1.2.3] - 2026-12-21
 
 ### Changed

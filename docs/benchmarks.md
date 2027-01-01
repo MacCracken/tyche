@@ -49,6 +49,23 @@ about 11 instructions of stack-machine code, so its ~220 operations cost
 ≈1.3 ns each. A rewrite of the same operations cannot move that much; see
 [`audit/2026-11-04-audit.md`](audit/2026-11-04-audit.md).
 
+## 1.2.4 — streams of the caller's own
+
+Recorded with `./scripts/bench-history.sh` before and after in one session, on
+the same host and cyrius 6.7.24, median of three runs. The host was busy, with a
+load of about 25 on 16 threads, so compare only within the table.
+
+| entry point | 1.2.3 | 1.2.4 | on a stream of the caller's own |
+|---|---:|---:|---:|
+| `rng_seed` | 8 ns | 8 ns | 20 ns, which mixes twice |
+| `rng_u64` | 5 ns | 5 ns | 6 ns |
+| `rng_uniform` | 6 ns | 6 ns | 7 ns |
+| `rng_normal` | 333 ns | 342 ns | 341 ns |
+| `_rng_ln` | 273 ns | 278 ns | |
+
+The code of the first column's functions is the same in both, so the few ns that
+`rng_normal` and `_rng_ln` moved come from the host.
+
 ## Why `rng_normal` got slower
 
 Through 1.0.3 its logarithm was one x87 instruction on x86_64 (`f64_ln` →

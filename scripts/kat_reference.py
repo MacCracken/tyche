@@ -10,6 +10,10 @@ Written from the algorithms, not transcribed from src/rng.cyr's call graph:
   * rng_normal  Marsaglia polar (Marsaglia & Bray 1964) in IEEE-754 binary64,
                 with tyche's logarithm _rng_ln: the double-double evaluation
                 ported below operation for operation.
+  * rng_stream_seed  the state is one output of SplitMix64 as its authors
+                wrote it, a generator that adds its gamma and mixes: output
+                number `stream` of the one that begins at seed's own output.
+                The other rng_stream_* draw as the functions above do.
 
 _rng_ln is correctly rounded except where ln(s) lies within about 2^-70 of a
 rounding midpoint. The --hard-cases mode lists the draws where it differs from
@@ -160,6 +164,32 @@ class Tyche:
         return v1 * math.sqrt((-2.0 * self.ln(s)) / s)
 
 
+class SplitMix64:
+    """Steele, Lea & Flood (2014), with the constants of java.util's version."""
+    GAMMA = 0x9E3779B97F4A7C15
+
+    def __init__(self, state):
+        self.state = state & M64
+
+    def jump(self, n):
+        self.state = (self.state + n * self.GAMMA) & M64
+        return self
+
+    def next(self):
+        self.jump(1)
+        z = self.state
+        z = ((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9) & M64
+        z = ((z ^ (z >> 27)) * 0x94D049BB133111EB) & M64
+        return z ^ (z >> 31)
+
+
+def stream(seed, number):
+    """rng_stream_seed: a generator of its own."""
+    t = Tyche()
+    t.state = SplitMix64(SplitMix64(seed).next()).jump(number).next() or 1
+    return t
+
+
 def hx(u):
     return "0x%016X" % (u & M64)
 
@@ -197,6 +227,16 @@ def main():
     print("seed 777 normal:", [hx(bits(t.normal())) for _ in range(4)])
     t.seed(1481)
     print("seed 1481 normal[2]:", hx(bits([t.normal() for _ in range(3)][2])))
+    # The stream of seed 42 whose splitmix64 output is 0 (bumped to 1).
+    zero = (-SplitMix64(42).next() * pow(SplitMix64.GAMMA, -1, 1 << 64) - 1) & M64
+    for sd, n in ((0, 0), (0, 1), (42, 0), (42, 1), (42, 2), (42, -1), (-1, 7), (-0x9E3779B97F4A7C15, 0), (42, zero)):
+        t = stream(sd, n)
+        st = t.state
+        print(f"seed {sd} stream {n if n < 100 else hx(n)}: state={hx(st)} u64={[hx(t.u64()) for _ in range(2)]}")
+    t = stream(12345, 3)
+    print("seed 12345 stream 3 uniform:", [hx(bits(t.uniform())) for _ in range(2)])
+    t = stream(777, 1)
+    print("seed 777 stream 1 normal:", [hx(bits(t.normal())) for _ in range(3)])
     for x in (0.5, 0.25, 1.0, 2.0 ** -104, 0.1, 1 - 2.0 ** -53, 1 - 2.0 ** -52,
               1.4142135623730316, 0.7071610849050405):
         a = ln_tyche(x)

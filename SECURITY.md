@@ -27,8 +27,8 @@ working-as-designed.
 
 tyche is a small, single-process, CPU-only library. It has **no networking**, no
 file I/O, no `unsafe`/FFI surface, and no parsing of external formats. Its entire
-public API is four functions over a process-global 64-bit state, plus that
-state itself:
+public API is four functions over a process-global 64-bit state, that state
+itself, and the same four over 64 bits that the caller owns:
 
 - `rng_seed(s)` — seed the stream (any `i64` accepted; finalized through
   splitmix64, with the all-zero fixed point bumped to 1).
@@ -38,8 +38,14 @@ state itself:
 - `_rng_state` — the one internal consumers may read and write, to checkpoint
   and restore the stream (see [`docs/api.md`](docs/api.md)).
 
-The untrusted inputs are the **seed value, any value written into
-`_rng_state`, and the call pattern** a caller supplies. None of them hangs,
+- `rng_stream_seed(st, seed, stream)`, `rng_stream_u64(st)`,
+  `rng_stream_uniform(st)`, `rng_stream_normal(st)` — the same on the eight bytes
+  at `st`. The address is the caller's to get right, as for any pointer: tyche
+  reads and writes those eight bytes and nothing else.
+
+The untrusted inputs are the **seed value, the number of a stream, any value
+written into `_rng_state` or a stream's state, and the call pattern** a caller
+supplies. None of them hangs,
 crashes or corrupts the library:
 
 - The seed accepts any `i64`; the splitmix64 finalizer plus the zero-bump
@@ -48,6 +54,8 @@ crashes or corrupts the library:
   (since 1.2.2). Through 1.2.1, a zeroed state froze `rng_u64` and
   `rng_uniform` at 0 and made `rng_normal` loop forever. See
   [`docs/audit/2026-11-04-audit.md`](docs/audit/2026-11-04-audit.md).
+- A stream's state follows both rules: any seed and number give one that isn't 0,
+  and a 0 that is written there, such as a zeroed save, steps as state 1.
 - All state is fixed-size scalars; there is no allocation, no buffer, no index
   derived from external data, and no recursion. From every state, `rng_normal`'s
   rejection loop accepts a point with probability π/4 per try, and it cannot

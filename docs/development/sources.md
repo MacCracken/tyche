@@ -19,6 +19,15 @@ Generators." *OOPSLA 2014*. The finalizer constants
 small/sequential seeds so the first xorshift outputs aren't near-zero or
 near-identical across adjacent seeds.
 
+## Where a stream of the caller's own begins — `rng_stream_seed` (since 1.2.4)
+
+The state is an output of splitmix64 as Steele, Lea and Flood give it: a counter
+that grows by `0x9E3779B97F4A7C15`, put through the finalizer above. Blackman and
+Vigna fill the state of their xorshift descendants the same way: "we suggest to
+seed a SplitMix generator and use its output"
+(<https://prng.di.unimi.it/xoshiro256plus.c>). Which output it is, and why:
+[ADR 0002](../adr/0002-streams-of-the-callers-own.md).
+
 ## Standard normal — `rng_normal`
 
 Marsaglia, G., & Bray, T. A. (1964). "A Convenient Method for Generating Normal
